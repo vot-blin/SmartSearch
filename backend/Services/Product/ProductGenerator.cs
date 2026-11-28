@@ -10,7 +10,84 @@ public class ProductGenerator
         string Name,
         (string Type, decimal BasePrice)[] Types,
         string[]? Genders = null,
-        string[]? Seasons = null);
+        string[]? Seasons = null,
+        string[]? Images = null);
+
+    private static readonly string[] TopwearImages =
+    {
+        "https://images.pexels.com/photos/11100267/pexels-photo-11100267.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/6616649/pexels-photo-6616649.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/2294342/pexels-photo-2294342.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/26063373/pexels-photo-26063373/free-photo-of-man-in-eyeglasses-and-polo-shirt.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] BottomwearImages =
+    {
+        "https://images.pexels.com/photos/6764142/pexels-photo-6764142.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/10133278/pexels-photo-10133278.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/17265364/pexels-photo-17265364/free-photo-of-pairs-of-jeans-displayed-in-a-store.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/1365363/pexels-photo-1365363.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] WarmClothesImages =
+    {
+        "https://images.pexels.com/photos/15473006/pexels-photo-15473006/free-photo-of-snow-walking-in-snow.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/7037900/pexels-photo-7037900.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/21624612/pexels-photo-21624612/free-photo-of-jackets-hanging-on-hooks.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/5840463/pexels-photo-5840463.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] DressImages =
+    {
+        "https://images.pexels.com/photos/35661037/pexels-photo-35661037/free-photo-of-elegant-woman-in-red-dress-fashion-photography.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/15717420/pexels-photo-15717420/free-photo-of-model-in-a-white-dress-on-a-fashion-show.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/36104990/pexels-photo-36104990/free-photo-of-elegant-embroidered-dress-fashion-shoot.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] SportClothesImages =
+    {
+        "https://images.pexels.com/photos/26887062/pexels-photo-26887062/free-photo-of-man-in-brand-sportswear.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/35641385/pexels-photo-35641385/free-photo-of-stylish-portrait-of-man-in-track-suit-on-red-backdrop.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/30695283/pexels-photo-30695283/free-photo-of-urban-fashion-model-in-red-and-black-tracksuit.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] SneakersImages =
+    {
+        "https://images.pexels.com/photos/1027130/pexels-photo-1027130.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/11962269/pexels-photo-11962269.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/3375910/pexels-photo-3375910.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/13560373/pexels-photo-13560373.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] BootsImages =
+    {
+        "https://images.pexels.com/photos/26851199/pexels-photo-26851199/free-photo-of-brown-leather-boots.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/27174564/pexels-photo-27174564/free-photo-of-black-leather-boots.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/27639594/pexels-photo-27639594/free-photo-of-botin-beige.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/27598915/pexels-photo-27598915/free-photo-of-bota-larga-negra.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] ClassicShoesImages =
+    {
+        "https://images.pexels.com/photos/4161710/pexels-photo-4161710.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/20763458/pexels-photo-20763458/free-photo-of-close-up-of-elegant-brown-leather-loafers-for-men.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/292999/pexels-photo-292999.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/15557047/pexels-photo-15557047/free-photo-of-black-elegant-formal-man-shoes.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] SummerShoesImages =
+    {
+        "https://images.pexels.com/photos/4996974/pexels-photo-4996974.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/26925248/pexels-photo-26925248/free-photo-of-product-shot-of-elegant-leather-sandals.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/31129841/pexels-photo-31129841/free-photo-of-elegant-black-leather-sandals-on-display.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/23495502/pexels-photo-23495502/free-photo-of-feet-in-sandals-on-wet-sand.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] BagsImages =
+    {
+        "https://images.pexels.com/photos/845857/pexels-photo-845857.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/9630186/pexels-photo-9630186.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/9327162/pexels-photo-9327162.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/7953286/pexels-photo-7953286.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
+    private static readonly string[] HeadwearImages =
+    {
+        "https://images.pexels.com/photos/31407402/pexels-photo-31407402/free-photo-of-stylish-youth-wearing-cap-against-brick-wall.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/27401299/pexels-photo-27401299/free-photo-of-a-woman-wearing-a-hat-and-a-black-jacket.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/37484033/pexels-photo-37484033/free-photo-of-cozy-knitted-winter-hats-on-wooden-surface.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+        "https://images.pexels.com/photos/7026411/pexels-photo-7026411.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+    };
 
     private sealed record CategoryDef(
         string Name,
@@ -39,23 +116,23 @@ public class ProductGenerator
                 new("Верхняя одежда", new[]
                 {
                     ("Футболка", 990m), ("Рубашка", 1990m), ("Поло", 1490m), ("Майка", 690m),
-                }),
+                }, Images: TopwearImages),
                 new("Брюки", new[]
                 {
                     ("Джинсы", 2990m), ("Брюки", 2490m), ("Шорты", 1290m),
-                }),
+                }, Images: BottomwearImages),
                 new("Тёплая одежда", new[]
                 {
                     ("Куртка", 6990m), ("Пальто", 8990m), ("Свитер", 2990m), ("Худи", 2490m),
-                }, Seasons: new[] { "зима", "осень", "весна" }),
+                }, Seasons: new[] { "зима", "осень", "весна" }, Images: WarmClothesImages),
                 new("Платья и юбки", new[]
                 {
                     ("Платье", 2990m), ("Юбка", 1790m),
-                }, Genders: new[] { "female" }),
+                }, Genders: new[] { "female" }, Images: DressImages),
                 new("Спортивная одежда", new[]
                 {
                     ("Спортивный костюм", 3990m), ("Спортивная футболка", 1290m), ("Спортивные шорты", 1190m),
-                }, Seasons: new[] { "всесезонный" }),
+                }, Seasons: new[] { "всесезонный" }, Images: SportClothesImages),
             }),
         new CategoryDef(
             "Обувь",
@@ -78,23 +155,23 @@ public class ProductGenerator
                 new("Спортивная обувь", new[]
                 {
                     ("Кроссовки", 4990m), ("Кеды", 2990m),
-                }, Seasons: new[] { "всесезонный" }),
+                }, Seasons: new[] { "всесезонный" }, Images: SneakersImages),
                 new("Повседневная обувь", new[]
                 {
                     ("Лоферы", 3490m), ("Слипоны", 1990m), ("Мокасины", 3490m),
-                }),
+                }, Images: ClassicShoesImages),
                 new("Ботинки", new[]
                 {
                     ("Ботинки", 5990m), ("Зимние ботинки", 7990m),
-                }, Seasons: new[] { "осень", "зима" }),
+                }, Seasons: new[] { "осень", "зима" }, Images: BootsImages),
                 new("Классическая обувь", new[]
                 {
                     ("Оксфорды", 4990m), ("Дерби", 4490m),
-                }),
+                }, Images: ClassicShoesImages),
                 new("Летняя обувь", new[]
                 {
                     ("Сандалии", 1990m), ("Шлёпанцы", 990m), ("Сланцы", 690m),
-                }, Seasons: new[] { "лето" }),
+                }, Seasons: new[] { "лето" }, Images: SummerShoesImages),
             }),
         new CategoryDef(
             "Аксессуары",
@@ -116,11 +193,11 @@ public class ProductGenerator
                 new("Сумки", new[]
                 {
                     ("Рюкзак", 2990m), ("Сумка", 3490m), ("Кошелёк", 1490m),
-                }),
+                }, Images: BagsImages),
                 new("Головные уборы", new[]
                 {
                     ("Кепка", 990m), ("Шапка", 890m), ("Шляпа", 1290m),
-                }),
+                }, Images: HeadwearImages),
                 new("Зимние аксессуары", new[]
                 {
                     ("Шарф", 990m), ("Перчатки", 1190m), ("Варежки", 890m),
@@ -224,7 +301,8 @@ public class ProductGenerator
             var price = GeneratePrice(basePrice, material.Nom);
             var originalPrice = Math.Round(price * (1.2m + (decimal)_rng.NextDouble() * 0.5m) / 10) * 10;
             var discount = $"Скидка {_rng.Next(10, 51)}%";
-            var images = GenerateImages(category.Images, _rng.Next(1, 4));
+            var imagePool = sub.Images ?? category.Images;
+            var images = GenerateImages(imagePool, _rng.Next(1, 4));
             var rating = Math.Round(_rng.NextDouble() * 2 + 3, 1);
             var reviews = _rng.Next(0, 5000);
             var subCategory3 = $"{sub.Name} — {genderLabel}";

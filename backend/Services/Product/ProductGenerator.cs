@@ -6,24 +6,24 @@ public class ProductGenerator
 {
     private readonly ILogger<ProductGenerator> _logger;
 
-    // Category definitions with subcategories, types, and image pools
+    private sealed record SubCategoryDef(
+        string Name,
+        (string Type, decimal BasePrice)[] Types,
+        string[]? Genders = null,
+        string[]? Seasons = null);
+
+    private sealed record CategoryDef(
+        string Name,
+        string SizeKind,
+        string[] Images,
+        SubCategoryDef[] SubCategories);
+
     private static readonly CategoryDef[] Categories = new[]
     {
-        new CategoryDef
-        {
-            Name = "Clothing and Accessories",
-            SubCategories = new[]
-            {
-                ("Topwear", new[] { "T-shirts", "Shirts", "Polos", "Tank Tops" }),
-                ("Bottomwear", new[] { "Jeans", "Pants", "Shorts", "Trousers" }),
-                ("Winter Wear", new[] { "Jackets", "Coats", "Sweaters", "Hoodies" }),
-                ("Dresses", new[] { "Casual Dresses", "Evening Dresses", "Summer Dresses" }),
-                ("Skirts", new[] { "Mini Skirts", "Midi Skirts", "Maxi Skirts" }),
-                ("Innerwear and Sleepwear", new[] { "Underwear", "Pajamas", "Nightwear" }),
-                ("Sportswear", new[] { "Tracksuits", "Sports T-shirts", "Sports Shorts" }),
-            },
-            ProductTypes = new[] { "t-shirt", "shirt", "jeans", "pants", "shorts", "jacket", "coat", "sweater", "hoodie", "sweatshirt", "dress", "skirt", "polo", "tank top", "tracksuit" },
-            Images = new[]
+        new CategoryDef(
+            "Одежда",
+            "clothes",
+            new[]
             {
                 "https://images.pexels.com/photos/8146450/pexels-photo-8146450.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
                 "https://images.pexels.com/photos/8146448/pexels-photo-8146448.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
@@ -33,21 +33,34 @@ public class ProductGenerator
                 "https://images.pexels.com/photos/19461552/pexels-photo-19461552.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
                 "https://images.pexels.com/photos/6857728/pexels-photo-6857728.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
                 "https://images.pexels.com/photos/35240860/pexels-photo-35240860.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
-            }
-        },
-        new CategoryDef
-        {
-            Name = "Footwear",
-            SubCategories = new[]
-            {
-                ("Sports Shoes", new[] { "Running Shoes", "Sneakers", "Training Shoes" }),
-                ("Casual Shoes", new[] { "Loafers", "Canvas Shoes", "Slip-ons" }),
-                ("Boots", new[] { "Ankle Boots", "Knee-High Boots", "Combat Boots", "Winter Boots" }),
-                ("Formal Shoes", new[] { "Oxfords", "Derby Shoes", "Brogues" }),
-                ("Sandals", new[] { "Flip Flops", "Slides", "Strapped Sandals" }),
             },
-            ProductTypes = new[] { "sneakers", "boots", "shoes", "loafers", "sandals", "oxfords", "flip flops", "slippers" },
-            Images = new[]
+            new SubCategoryDef[]
+            {
+                new("Верхняя одежда", new[]
+                {
+                    ("Футболка", 990m), ("Рубашка", 1990m), ("Поло", 1490m), ("Майка", 690m),
+                }),
+                new("Брюки", new[]
+                {
+                    ("Джинсы", 2990m), ("Брюки", 2490m), ("Шорты", 1290m),
+                }),
+                new("Тёплая одежда", new[]
+                {
+                    ("Куртка", 6990m), ("Пальто", 8990m), ("Свитер", 2990m), ("Худи", 2490m),
+                }, Seasons: new[] { "зима", "осень", "весна" }),
+                new("Платья и юбки", new[]
+                {
+                    ("Платье", 2990m), ("Юбка", 1790m),
+                }, Genders: new[] { "female" }),
+                new("Спортивная одежда", new[]
+                {
+                    ("Спортивный костюм", 3990m), ("Спортивная футболка", 1290m), ("Спортивные шорты", 1190m),
+                }, Seasons: new[] { "всесезонный" }),
+            }),
+        new CategoryDef(
+            "Обувь",
+            "shoes",
+            new[]
             {
                 "https://images.pexels.com/photos/19845610/pexels-photo-19845610.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
                 "https://images.pexels.com/photos/4296075/pexels-photo-4296075.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
@@ -59,21 +72,34 @@ public class ProductGenerator
                 "https://images.pexels.com/photos/26732212/pexels-photo-26732212.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
                 "https://images.pexels.com/photos/27256470/pexels-photo-27256470.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
                 "https://images.pexels.com/photos/27141823/pexels-photo-27141823.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
-            }
-        },
-        new CategoryDef
-        {
-            Name = "Accessories",
-            SubCategories = new[]
-            {
-                ("Bags", new[] { "Handbags", "Backpacks", "Wallets", "Tote Bags" }),
-                ("Headwear", new[] { "Caps", "Hats", "Beanies", "Fedora" }),
-                ("Winter Accessories", new[] { "Scarves", "Gloves", "Mittens", "Earmuffs" }),
-                ("Belts", new[] { "Leather Belts", "Casual Belts", "Formal Belts" }),
-                ("Sunglasses", new[] { "Aviators", "Wayfarers", "Round Sunglasses" }),
             },
-            ProductTypes = new[] { "bag", "backpack", "wallet", "cap", "hat", "scarf", "gloves", "belt", "sunglasses", "beanie" },
-            Images = new[]
+            new SubCategoryDef[]
+            {
+                new("Спортивная обувь", new[]
+                {
+                    ("Кроссовки", 4990m), ("Кеды", 2990m),
+                }, Seasons: new[] { "всесезонный" }),
+                new("Повседневная обувь", new[]
+                {
+                    ("Лоферы", 3490m), ("Слипоны", 1990m), ("Мокасины", 3490m),
+                }),
+                new("Ботинки", new[]
+                {
+                    ("Ботинки", 5990m), ("Зимние ботинки", 7990m),
+                }, Seasons: new[] { "осень", "зима" }),
+                new("Классическая обувь", new[]
+                {
+                    ("Оксфорды", 4990m), ("Дерби", 4490m),
+                }),
+                new("Летняя обувь", new[]
+                {
+                    ("Сандалии", 1990m), ("Шлёпанцы", 990m), ("Сланцы", 690m),
+                }, Seasons: new[] { "лето" }),
+            }),
+        new CategoryDef(
+            "Аксессуары",
+            "onesize",
+            new[]
             {
                 "https://images.pexels.com/photos/3808229/pexels-photo-3808229.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
                 "https://images.pexels.com/photos/19869755/pexels-photo-19869755.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
@@ -84,19 +110,69 @@ public class ProductGenerator
                 "https://images.pexels.com/photos/13580693/pexels-photo-13580693.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
                 "https://images.pexels.com/photos/38702945/pexels-photo-38702945.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
                 "https://images.pexels.com/photos/6342793/pexels-photo-6342793.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
-            }
-        },
+            },
+            new SubCategoryDef[]
+            {
+                new("Сумки", new[]
+                {
+                    ("Рюкзак", 2990m), ("Сумка", 3490m), ("Кошелёк", 1490m),
+                }),
+                new("Головные уборы", new[]
+                {
+                    ("Кепка", 990m), ("Шапка", 890m), ("Шляпа", 1290m),
+                }),
+                new("Зимние аксессуары", new[]
+                {
+                    ("Шарф", 990m), ("Перчатки", 1190m), ("Варежки", 890m),
+                }, Seasons: new[] { "зима" }),
+                new("Ремни", new[]
+                {
+                    ("Ремень", 1290m),
+                }),
+                new("Очки", new[]
+                {
+                    ("Солнцезащитные очки", 1690m),
+                }, Seasons: new[] { "лето" }),
+            }),
     };
 
-    private static readonly string[] Colors = { "red", "blue", "black", "white", "green", "yellow", "pink", "gray", "brown", "beige", "navy", "orange", "purple", "maroon", "teal", "olive", "khaki", "burgundy", "charcoal", "cream" };
-    private static readonly string[] Sizes = { "XS", "S", "M", "L", "XL", "XXL", "XXXL", "42", "44", "46", "48", "50", "52", "38", "39", "40", "41", "42", "43", "44" };
+    private static readonly (string Nom, string Gen)[] Colors =
+    {
+        ("чёрный", "чёрного"), ("белый", "белого"), ("синий", "синего"), ("красный", "красного"),
+        ("зелёный", "зелёного"), ("серый", "серого"), ("бежевый", "бежевого"), ("коричневый", "коричневого"),
+        ("розовый", "розового"), ("голубой", "голубого"), ("оливковый", "оливкового"),
+        ("горчичный", "горчичного"), ("бордовый", "бордового"), ("тёмно-синий", "тёмно-синего"),
+        ("шоколадный", "шоколадного"), ("молочный", "молочного"),
+    };
+
+    private static readonly (string Nom, string Gen)[] Materials =
+    {
+        ("хлопок", "хлопка"), ("кожа", "кожи"), ("полиэстер", "полиэстера"), ("шерсть", "шерсти"),
+        ("деним", "денима"), ("кашемир", "кашемира"), ("лён", "льна"), ("шёлк", "шёлка"),
+        ("нейлон", "нейлона"), ("флис", "флиса"), ("замша", "замши"), ("вискоза", "вискозы"),
+        ("акрил", "акрила"),
+    };
+
     private static readonly string[] Genders = { "male", "female", "unisex", "kids" };
-    private static readonly string[] Materials = { "cotton", "leather", "polyester", "wool", "denim", "cashmere", "linen", "silk", "nylon", "fleece", "suede", "canvas", "rubber", "viscose", "acrylic" };
-    private static readonly string[] Seasons = { "winter", "summer", "spring", "autumn", "all-season" };
-    private static readonly string[] Features = { "warm", "waterproof", "hooded", "printed", "striped", "checked", "oversized", "slim-fit", "relaxed-fit", "breathable", "lightweight", "windproof", "quick-dry", "stretchable", "padded", "fleece-lined", "long", "short", "vintage", "retro" };
-    private static readonly string[] Brands = { "UrbanStyle", "NordWear", "ClassicFit", "ModernThread", "StreetLine", "PrimeWear", "EcoFashion", "LuxLeather", "ComfortZone", "ActiveLife", "HeritageCo", "UrbanTrek", "PureCotton", "TrendyFit", "BoldStep", "MinimalWear", "RetroStyle", "FlexWear", "EliteCraft", "DailyWear" };
-    private static readonly string[] Countries = { "India", "China", "Vietnam", "Bangladesh", "Turkey", "Italy", "Portugal", "Russia", "USA", "Germany" };
-    private static readonly string[] Sellers = { "FashionHub", "StyleMart", "TrendZone", "WearHouse", "ClosetCo", "ApparelDirect", "FashionFirst", "StyleStop", "WearWell", "DressRight" };
+    private static readonly string[] AllSeasons = { "зима", "лето", "весна", "осень", "всесезонный" };
+    private static readonly string[] Features =
+    {
+        "капюшон", "принт", "полоска", "клетка", "оверсайз", "зауженный крой", "свободный крой",
+        "дышащая ткань", "лёгкий вес", "водоотталкивающая пропитка", "утеплённый", "флисовая подкладка",
+        "молния", "эластичные вставки", "быстро сохнет",
+    };
+    private static readonly string[] Brands =
+    {
+        "UrbanStyle", "NordWear", "ClassicFit", "ModernThread", "StreetLine", "PrimeWear",
+        "EcoFashion", "LuxLeather", "ComfortZone", "ActiveLife", "HeritageCo", "UrbanTrek",
+        "PureCotton", "TrendyFit", "BoldStep", "MinimalWear", "RetroStyle", "FlexWear",
+    };
+    private static readonly string[] Countries = { "Россия", "Китай", "Вьетнам", "Бангладеш", "Турция", "Италия", "Португалия", "Германия" };
+    private static readonly string[] Sellers = { "FashionHub", "StyleMart", "TrendZone", "WearHouse", "ClosetCo", "ApparelDirect", "StyleStop", "WearWell" };
+
+    private static readonly string[] ClothesSizes = { "XS", "S", "M", "L", "XL", "XXL" };
+    private static readonly string[] ShoeSizes = { "38", "39", "40", "41", "42", "43", "44", "45" };
+    private const string OneSize = "Без размера";
 
     private readonly Random _rng = new(42);
 
@@ -112,17 +188,18 @@ public class ProductGenerator
         for (int i = 0; i < count; i++)
         {
             var category = Categories[_rng.Next(Categories.Length)];
-            var (sub1, sub2List) = category.SubCategories[_rng.Next(category.SubCategories.Length)];
-            var sub2 = sub2List[_rng.Next(sub2List.Length)];
-            var productType = category.ProductTypes[_rng.Next(category.ProductTypes.Length)];
-            var brand = Brands[_rng.Next(Brands.Length)];
+            var sub = category.SubCategories[_rng.Next(category.SubCategories.Length)];
+            var (productType, basePrice) = sub.Types[_rng.Next(sub.Types.Length)];
+
+            var genders = sub.Genders ?? Genders;
+            var gender = genders[_rng.Next(genders.Length)];
+            var seasons = sub.Seasons ?? AllSeasons;
+            var season = seasons[_rng.Next(seasons.Length)];
+
             var color = Colors[_rng.Next(Colors.Length)];
             var material = Materials[_rng.Next(Materials.Length)];
-            var gender = Genders[_rng.Next(Genders.Length)];
-            var size = Sizes[_rng.Next(Sizes.Length)];
-            var season = Seasons[_rng.Next(Seasons.Length)];
+            var genderLabel = GenderLabel(gender);
 
-            // Generate 1-3 features
             var featureCount = _rng.Next(1, 4);
             var productFeatures = new List<string>();
             for (int f = 0; f < featureCount; f++)
@@ -132,17 +209,26 @@ public class ProductGenerator
                     productFeatures.Add(feat);
             }
 
-            var title = GenerateTitle(brand, productType, color, gender);
-            var description = GenerateDescription(productType, color, material, gender, season, productFeatures);
-            var specs = GenerateSpecifications(color, material, size, season, gender, productFeatures);
-            var formattedSpecs = FormatSpecifications(color, material, size, season, gender, productFeatures);
-            var price = GeneratePrice(productType, material);
-            var originalPrice = (decimal?)(price * (1.2m + (decimal)_rng.NextDouble() * 0.5m));
-            var discount = $"{_rng.Next(10, 60)}% off";
+            var size = category.SizeKind switch
+            {
+                "clothes" => ClothesSizes[_rng.Next(ClothesSizes.Length)],
+                "shoes" => ShoeSizes[_rng.Next(ShoeSizes.Length)],
+                _ => OneSize,
+            };
+
+            var brand = Brands[_rng.Next(Brands.Length)];
+            var title = $"{productType} {brand} ({genderLabel}, {color.Nom})";
+            var description = GenerateDescription(productType, brand, color, material, genderLabel, season, productFeatures);
+            var specs = GenerateSpecifications(color.Nom, material.Nom, size, season, genderLabel, productFeatures);
+            var formattedSpecs = FormatSpecifications(color.Nom, material.Nom, size, season, genderLabel, productFeatures);
+            var price = GeneratePrice(basePrice, material.Nom);
+            var originalPrice = Math.Round(price * (1.2m + (decimal)_rng.NextDouble() * 0.5m) / 10) * 10;
+            var discount = $"Скидка {_rng.Next(10, 51)}%";
             var images = GenerateImages(category.Images, _rng.Next(1, 4));
             var rating = Math.Round(_rng.NextDouble() * 2 + 3, 1);
             var reviews = _rng.Next(0, 5000);
-            var breadcrumbs = $"{category.Name} | {sub1} | {sub2} | {gender} {sub2} | {title}";
+            var subCategory3 = $"{sub.Name} — {genderLabel}";
+            var breadcrumbs = $"{category.Name} | {sub.Name} | {productType} | {subCategory3} | {title}";
 
             products.Add(new Models.Product
             {
@@ -151,7 +237,7 @@ public class ProductGenerator
                 Pid = $"pid_{i + 1:D6}",
                 FormattedUrl = "",
                 Price = price,
-                Currency = "INR",
+                Currency = "RUB",
                 OriginalPrice = originalPrice,
                 Discount = discount,
                 FAssured = _rng.NextDouble() > 0.7,
@@ -162,11 +248,11 @@ public class ProductGenerator
                 Specifications = specs,
                 FormattedSpecifications = formattedSpecs,
                 Images = images,
-                ReturnPolicy = _rng.NextDouble() > 0.5 ? "10 Days Return Policy" : "No Returns",
+                ReturnPolicy = _rng.NextDouble() > 0.5 ? "Возврат в течение 14 дней" : "Без возврата",
                 Category = category.Name,
-                SubCategory1 = sub1,
-                SubCategory2 = sub2,
-                SubCategory3 = $"{gender}'s {sub2}",
+                SubCategory1 = sub.Name,
+                SubCategory2 = productType,
+                SubCategory3 = subCategory3,
                 Breadcrumbs = breadcrumbs,
                 CountryOfOrigin = Countries[_rng.Next(Countries.Length)],
                 GenericName = productType,
@@ -183,104 +269,63 @@ public class ProductGenerator
         return products;
     }
 
-    private static string GenerateTitle(string brand, string type, string color, string gender)
+    private static string GenderLabel(string gender) => gender switch
     {
-        var genderPrefix = gender switch
-        {
-            "male" => "Men's",
-            "female" => "Women's",
-            "kids" => "Kids'",
-            _ => "Unisex"
-        };
-        return $"{brand} {genderPrefix} {color} {type}";
+        "male" => "для мужчин",
+        "female" => "для женщин",
+        "kids" => "для детей",
+        _ => "унисекс",
+    };
+
+    private static string GenerateDescription(
+        string type, string brand, (string Nom, string Gen) color, (string Nom, string Gen) material,
+        string genderLabel, string season, List<string> features)
+    {
+        var featStr = features.Count > 0 ? string.Join(", ", features) : "лаконичный дизайн";
+        return $"{type} от бренда {brand} из {material.Gen}. Цвет — {color.Nom}. " +
+               $"Модель {genderLabel}, подходит для сезона «{season}». " +
+               $"Особенности: {featStr}. Качественные материалы и удобная посадка для повседневной носки.";
     }
 
-    private static string GenerateDescription(string type, string color, string material, string gender, string season, List<string> features)
-    {
-        var featStr = features.Count > 0 ? string.Join(", ", features) : "everyday";
-        var genderStr = gender switch
-        {
-            "male" => "men",
-            "female" => "women",
-            "kids" => "kids",
-            _ => "everyone"
-        };
-
-        return $"{char.ToUpper(type[0])}{type[1..]} made from high-quality {material}. " +
-               $"This {color} {type} is designed for {genderStr} and perfect for {season} wear. " +
-               $"Features: {featStr}. Comfortable fit and durable construction for long-lasting use.";
-    }
-
-    private static string GenerateSpecifications(string color, string material, string size, string season, string gender, List<string> features)
+    private static string GenerateSpecifications(string color, string material, string size, string season, string genderLabel, List<string> features)
     {
         var specDict = new List<string>
         {
-            $"{{\"Color\": \"{color}\"}}",
-            $"{{\"Material\": \"{material}\"}}",
-            $"{{\"Size\": \"{size}\"}}",
-            $"{{\"Season\": \"{season}\"}}",
-            $"{{\"Gender\": \"{gender}\"}}",
-            $"{{\"Features\": \"{string.Join(", ", features)}\"}}"
+            $"{{\"Цвет\": \"{color}\"}}",
+            $"{{\"Материал\": \"{material}\"}}",
+            $"{{\"Размер\": \"{size}\"}}",
+            $"{{\"Сезон\": \"{season}\"}}",
+            $"{{\"Пол\": \"{genderLabel}\"}}",
+            $"{{\"Особенности\": \"{string.Join(", ", features)}\"}}"
         };
         return $"[{string.Join(", ", specDict)}]";
     }
 
-    private static string FormatSpecifications(string color, string material, string size, string season, string gender, List<string> features)
+    private static string FormatSpecifications(string color, string material, string size, string season, string genderLabel, List<string> features)
     {
-        return $"{color}: Color | {material}: Material | {size}: Size | {season}: Season | {gender}: Gender | {string.Join(", ", features)}: Features";
+        return $"{color}: Цвет | {material}: Материал | {size}: Размер | {season}: Сезон | {genderLabel}: Пол | {string.Join(", ", features)}: Особенности";
     }
 
-    private decimal GeneratePrice(string productType, string material)
+    private decimal GeneratePrice(decimal basePrice, string material)
     {
-        var basePrice = productType switch
-        {
-            "t-shirt" or "tank top" or "polo" => 200m,
-            "shirt" => 400m,
-            "jeans" or "pants" or "trousers" => 600m,
-            "shorts" => 300m,
-            "jacket" or "coat" => 1200m,
-            "sweater" or "hoodie" or "sweatshirt" => 500m,
-            "dress" or "skirt" => 500m,
-            "sneakers" or "shoes" => 800m,
-            "boots" => 1500m,
-            "sandals" or "flip flops" or "slippers" => 250m,
-            "bag" or "backpack" => 700m,
-            "wallet" => 300m,
-            "cap" or "hat" or "beanie" => 200m,
-            "scarf" or "gloves" => 250m,
-            "belt" => 350m,
-            "sunglasses" => 400m,
-            "tracksuit" => 600m,
-            _ => 500m
-        };
-
         var materialMultiplier = material switch
         {
-            "leather" or "suede" => 2.5m,
-            "cashmere" or "silk" => 2.0m,
-            "wool" => 1.5m,
-            "linen" => 1.3m,
+            "кожа" or "замша" => 1.6m,
+            "кашемир" or "шёлк" => 1.8m,
+            "шерсть" => 1.4m,
+            "лён" => 1.2m,
             _ => 1.0m
         };
 
-        var variance = (decimal)(_rng.NextDouble() * 0.5 + 0.75);
-        return Math.Round(basePrice * materialMultiplier * variance, 0);
+        var variance = (decimal)(_rng.NextDouble() * 0.5 + 0.8);
+        return Math.Round(basePrice * materialMultiplier * variance / 10) * 10;
     }
 
-    private static string GenerateImages(string[] pool, int count)
+    private string GenerateImages(string[] pool, int count)
     {
         var selected = new HashSet<string>();
-        var rng = new Random();
         while (selected.Count < Math.Min(count, pool.Length))
-            selected.Add(pool[rng.Next(pool.Length)]);
+            selected.Add(pool[_rng.Next(pool.Length)]);
         return string.Join(" | ", selected);
-    }
-
-    private class CategoryDef
-    {
-        public string Name { get; set; } = "";
-        public (string, string[])[] SubCategories { get; set; } = Array.Empty<(string, string[])>();
-        public string[] ProductTypes { get; set; } = Array.Empty<string>();
-        public string[] Images { get; set; } = Array.Empty<string>();
     }
 }

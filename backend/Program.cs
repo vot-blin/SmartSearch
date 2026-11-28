@@ -125,6 +125,15 @@ using (var scope = app.Services.CreateScope())
         db.Database.Migrate();
         app.Logger.LogInformation("Database migrations applied");
 
+        // Regenerate the catalog if it contains products in an old format (non-RUB currency)
+        var hasLegacyProducts = db.Products.Any(p => p.Currency != "RUB");
+        if (hasLegacyProducts)
+        {
+            app.Logger.LogInformation("Legacy products detected, regenerating catalog...");
+            db.Products.RemoveRange(db.Products);
+            db.SaveChanges();
+        }
+
         // Auto-generate and load products if database is empty
         if (!db.Products.Any())
         {
@@ -139,6 +148,13 @@ using (var scope = app.Services.CreateScope())
                 db.SaveChanges();
             }
             app.Logger.LogInformation("Products loaded into database");
+        }
+
+        // Keep the vector index in sync with the regenerated catalog
+        var vectorStoreSync = scope.ServiceProvider.GetRequiredService<IVectorStore>();
+        if (hasLegacyProducts)
+        {
+            await vectorStoreSync.ClearAsync();
         }
 
         // Auto-reindex Qdrant if the vector store is empty

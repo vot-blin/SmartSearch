@@ -54,7 +54,7 @@ public class AppDbContext : DbContext
 
             entity.Property(e => e.Currency)
                 .HasMaxLength(3)
-                .HasDefaultValue("INR");
+                .HasDefaultValue("RUB");
 
             entity.Property(e => e.Images)
                 .HasColumnType("text");

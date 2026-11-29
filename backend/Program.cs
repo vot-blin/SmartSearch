@@ -125,11 +125,21 @@ using (var scope = app.Services.CreateScope())
         db.Database.Migrate();
         app.Logger.LogInformation("Database migrations applied");
 
-        // Regenerate the catalog if it contains products in an old format (non-RUB currency)
         var hasLegacyProducts = db.Products.Any(p => p.Currency != "RUB");
-        if (hasLegacyProducts)
+        var hasCorruptedText = db.Products.Any(p =>
+            p.Title.Contains("\uFFFD") ||
+            p.Category.Contains("\uFFFD") ||
+            p.SubCategory1.Contains("\uFFFD") ||
+            p.SubCategory2.Contains("\uFFFD") ||
+            p.Description.Contains("\uFFFD"));
+        var hasBrokenImages = db.Products.Any(p =>
+            p.Images.Contains("/9630186/") ||
+            p.Images.Contains("/3375910/"));
+        var shouldRegenerateCatalog = hasLegacyProducts || hasCorruptedText || hasBrokenImages;
+
+        if (shouldRegenerateCatalog)
         {
-            app.Logger.LogInformation("Legacy products detected, regenerating catalog...");
+            app.Logger.LogInformation("Invalid catalog data detected, regenerating catalog...");
             db.Products.RemoveRange(db.Products);
             db.SaveChanges();
         }
@@ -152,7 +162,7 @@ using (var scope = app.Services.CreateScope())
 
         // Keep the vector index in sync with the regenerated catalog
         var vectorStoreSync = scope.ServiceProvider.GetRequiredService<IVectorStore>();
-        if (hasLegacyProducts)
+        if (shouldRegenerateCatalog)
         {
             await vectorStoreSync.ClearAsync();
         }

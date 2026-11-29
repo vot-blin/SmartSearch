@@ -1,15 +1,27 @@
-export function productImage(product) {
+export function productImages(product) {
   const raw = product?.image || product?.images || "";
-  if (Array.isArray(raw)) return raw[0] || "";
-  if (typeof raw !== "string") return "";
-  if (raw.startsWith("[")) {
+  let values = raw;
+
+  if (typeof raw === "string" && raw.trim().startsWith("[")) {
     try {
-      return JSON.parse(raw)[0] || "";
+      values = JSON.parse(raw);
     } catch {
-      return "";
+      values = [];
     }
+  } else if (typeof raw === "string") {
+    values = raw.split("|");
   }
-  return raw.split("|")[0].trim();
+
+  if (!Array.isArray(values)) return [];
+
+  return [
+    ...new Set(
+      values
+        .filter((value) => typeof value === "string")
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 export function priceLabel(product) {

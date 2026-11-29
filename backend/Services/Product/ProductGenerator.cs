@@ -50,7 +50,6 @@ public class ProductGenerator
     {
         "https://images.pexels.com/photos/1027130/pexels-photo-1027130.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
         "https://images.pexels.com/photos/11962269/pexels-photo-11962269.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
-        "https://images.pexels.com/photos/3375910/pexels-photo-3375910.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
         "https://images.pexels.com/photos/13560373/pexels-photo-13560373.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
     };
     private static readonly string[] BootsImages =
@@ -77,7 +76,6 @@ public class ProductGenerator
     private static readonly string[] BagsImages =
     {
         "https://images.pexels.com/photos/845857/pexels-photo-845857.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
-        "https://images.pexels.com/photos/9630186/pexels-photo-9630186.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
         "https://images.pexels.com/photos/9327162/pexels-photo-9327162.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
         "https://images.pexels.com/photos/7953286/pexels-photo-7953286.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
     };

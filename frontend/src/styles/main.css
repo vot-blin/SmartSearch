@@ -1958,6 +1958,11 @@ img {
   min-width: 32px;
   flex-shrink: 0;
 }
+@media (width < 360px) {
+  .site-header .brand-wordmark {
+    display: none;
+  }
+}
 @media (min-width: 1101px) {
   .header-inner {
     display: grid;

@@ -14,7 +14,7 @@
           <AppIcon name="search" /><input
             v-model="query"
             aria-label="Что хотите найти?"
-            placeholder="Например, тёплый свитер на осень"
+            placeholder="Например, прозрачная сумка"
             required
           /><button type="submit" aria-label="Найти">
             <span>Найти</span><AppIcon name="arrow" />
@@ -56,7 +56,11 @@
         </div>
       </div>
     </section>
-    <section ref="catalogSection" class="catalog-section" aria-labelledby="catalog-title">
+    <section
+      ref="catalogSection"
+      class="catalog-section"
+      aria-labelledby="catalog-title"
+    >
       <div class="section-heading">
         <div>
           <span class="eyebrow"></span>
@@ -150,18 +154,35 @@ const router = useRouter();
 const query = ref("");
 const catalogSection = ref(null);
 async function changePage(page) {
-  if (products.loading || page === products.currentPage || page < 1 || page > products.totalPages) return;
+  if (
+    products.loading ||
+    page === products.currentPage ||
+    page < 1 ||
+    page > products.totalPages
+  )
+    return;
   await products.goToPage(page);
   await nextTick();
   if (products.error || !catalogSection.value) return;
-  const headerHeight = document.querySelector(".site-header")?.getBoundingClientRect().height || 0;
-  const top = window.scrollY + catalogSection.value.getBoundingClientRect().top - headerHeight - 20;
+  const headerHeight =
+    document.querySelector(".site-header")?.getBoundingClientRect().height || 0;
+  const top =
+    window.scrollY +
+    catalogSection.value.getBoundingClientRect().top -
+    headerHeight -
+    20;
   window.scrollTo({
     top: Math.max(0, top),
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
   });
 }
-const examples = ["Уютный свитер", "Кеды на каждый день", "Сумка для учёбы"];
+const examples = [
+  "Зимняя куртка с мехом",
+  "Кеды на каждый день",
+  "Очки авиаторы",
+];
 function submitSearch(text = query.value) {
   if (text.trim())
     router.push({ name: "ai-search", query: { q: text.trim() } });

@@ -7,8 +7,8 @@ export const productsApi = {
     getById(id) {
         return http.get(`/products/${id}`)
     },
-    search(q, { category, minPrice, maxPrice } = {}) {
-        return http.get('/products/search', { params: { q, category, minPrice, maxPrice } })
+    search(q, { category, minPrice, maxPrice, minRating } = {}) {
+        return http.get('/products/search', { params: { q, category, minPrice, maxPrice, minRating } })
     },
     getCategories() {
         return http.get('/products/categories')

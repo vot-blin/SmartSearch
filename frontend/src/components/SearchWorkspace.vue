@@ -38,29 +38,43 @@
           <h2 class="filters-title">Фильтры</h2>
           <div class="filter-group">
             <span>Категория</span>
-            <CategorySelect v-model="category" :categories="categories" />
+            <FilterSelect
+              v-model="category"
+              :options="categoryOptions"
+              label="Категория"
+              empty-label="Все категории"
+            />
           </div>
           <div class="price-filters">
-          <label class="filter-group"
-            >Цена от<input
-              v-model="minPrice"
-              class="input-base"
-              type="number"
-              min="0"
-              step="any"
-              placeholder="От"
-          /></label>
-          <label class="filter-group"
-            >Цена до<input
-              v-model="maxPrice"
-              class="input-base"
-              type="number"
-              min="0"
-              step="any"
-              placeholder="До"
-          /></label>
-          <button type="button" class="button-secondary button-reset" :disabled="loading || !hasFilters" @click="resetFilters">Сбросить фильтры</button>
+            <label class="filter-group"
+              >Цена от<input
+                v-model="minPrice"
+                class="input-base"
+                type="number"
+                min="0"
+                step="any"
+                placeholder="От"
+            /></label>
+            <label class="filter-group"
+              >Цена до<input
+                v-model="maxPrice"
+                class="input-base"
+                type="number"
+                min="0"
+                step="any"
+                placeholder="До"
+            /></label>
           </div>
+          <div class="filter-group">
+            <span>Минимальный рейтинг</span>
+            <FilterSelect
+              v-model="minRating"
+              :options="ratingOptions"
+              label="Минимальный рейтинг"
+              empty-label="Любой рейтинг"
+            />
+          </div>
+          <button type="button" class="button-secondary button-reset" :disabled="loading || !hasFilters" @click="resetFilters">Сбросить фильтры</button>
         </div>
       </form>
       <p v-if="categoryError" class="text">
@@ -142,7 +156,7 @@ import { useCartStore } from "@/stores/cart";
 import ProductCard from "./ProductCard.vue";
 import AppIcon from "./AppIcon.vue";
 import SearchHistoryInput from "./SearchHistoryInput.vue";
-import CategorySelect from "./CategorySelect.vue";
+import FilterSelect from "./FilterSelect.vue";
 const historyInput = ref(null);
 const props = defineProps({ ai: Boolean });
 const route = useRoute(),
@@ -151,8 +165,16 @@ const query = ref(typeof route.query.q === "string" ? route.query.q : "");
 const category = ref(""),
   minPrice = ref(""),
   maxPrice = ref(""),
-  categories = ref([]),
+  minRating = ref(""),
+  categoryOptions = ref([]),
   categoryError = ref(false);
+const ratingOptions = [
+  { value: 3, label: "От 3,0" },
+  { value: 3.5, label: "От 3,5" },
+  { value: 4, label: "От 4,0" },
+  { value: 4.5, label: "От 4,5" },
+  { value: 5, label: "Только 5,0" },
+];
 const loading = ref(false),
   searched = ref(false),
   error = ref(""),
@@ -161,7 +183,9 @@ const loading = ref(false),
   page = ref(1);
 const pages = computed(() => Math.max(1, Math.ceil(results.value.length / 20)));
 const resultsHeading = ref(null);
-const hasFilters = computed(() => category.value !== "" || minPrice.value !== "" || maxPrice.value !== "");
+const hasFilters = computed(() =>
+  category.value !== "" || minPrice.value !== "" || maxPrice.value !== "" || minRating.value !== "",
+);
 const visiblePages = computed(() => {
   const start = Math.max(1, Math.min(page.value - 2, pages.value - 4));
   return Array.from({ length: Math.min(5, pages.value) }, (_, i) => start + i);
@@ -170,6 +194,7 @@ async function resetFilters() {
   category.value = "";
   minPrice.value = "";
   maxPrice.value = "";
+  minRating.value = "";
   error.value = "";
   if (searched.value && query.value.trim()) await search();
 }
@@ -187,11 +212,17 @@ async function changePage(nextPage) {
 const paged = computed(() =>
   results.value.slice((page.value - 1) * 20, page.value * 20),
 );
+function formatFeatures(features) {
+  if (Array.isArray(features)) {
+    return features.map((feature) => feature?.trim()).filter(Boolean).join(", ");
+  }
+  return typeof features === "string" ? features.trim() : "";
+}
 const analysisItems = computed(() => {
   const a = analysis.value || {};
   return [
-    ["Товар", a.productType],
-    ["Цвет", a.color],
+    ["Товар", a.productTypeRu?.trim() || a.productType],
+    ["Цвет", a.colorRu?.trim() || a.color],
     ["Размер", a.size],
     [
       "Для кого",
@@ -202,20 +233,18 @@ const analysisItems = computed(() => {
         kids: "Детский",
       }[a.gender] || a.gender,
     ],
-    ["Материал", a.material],
-    ["Сезон", a.season],
+    ["Материал", a.materialRu?.trim() || a.material],
+    ["Сезон", a.seasonRu?.trim() || a.season],
     ["Твой запрос", a.normalizedQueryRu],
-    [
-      "Особенности",
-      Array.isArray(a.features) ? a.features.join(", ") : a.features,
-    ],
+    ["Особенности", formatFeatures(a.featuresRu) || formatFeatures(a.features)],
   ].filter((item) => item[1]);
 });
 onMounted(async () => {
   if (props.ai) return;
   try {
     const { data } = await productsApi.getCategories();
-    categories.value = Array.isArray(data) ? data : data.categories || [];
+    const categories = Array.isArray(data) ? data : data.categories || [];
+    categoryOptions.value = categories.map(name => ({ value: name, label: name }));
   } catch {
     categoryError.value = true;
   }
@@ -245,6 +274,7 @@ async function search() {
           category: category.value || undefined,
           minPrice: minPrice.value === "" ? undefined : Number(minPrice.value),
           maxPrice: maxPrice.value === "" ? undefined : Number(maxPrice.value),
+          minRating: minRating.value || undefined,
         });
     results.value = Array.isArray(data) ? data : data.products || [];
     analysis.value = data.analysis || null;
@@ -340,9 +370,6 @@ async function search() {
 .price-filters .input-base {
   min-width: 0;
   width: 100%;
-}
-.price-filters > .button-secondary {
-  grid-column: 1 / -1;
 }
 .search-results-head {
   display: flex;

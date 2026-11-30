@@ -67,6 +67,7 @@ builder.Services.AddSingleton<IVectorStore>(sp =>
 {
     var logger = sp.GetRequiredService<ILogger<QdrantVectorStore>>();
     var config = sp.GetRequiredService<IConfiguration>();
+    var version = sp.GetRequiredService<AmazonProductCatalog>().IndexVersion;
     var qdrantUrl = Environment.GetEnvironmentVariable("QDRANT_URL")
         ?? config["Qdrant:Url"]
         ?? "http://localhost:6334";
@@ -78,7 +79,7 @@ builder.Services.AddSingleton<IVectorStore>(sp =>
         client.ListCollectionsAsync().GetAwaiter().GetResult();
 
         logger.LogInformation("Connected to Qdrant at {Url}", qdrantUrl);
-        return new QdrantVectorStore(client, config, logger);
+        return new QdrantVectorStore(client, config, logger, version);
     }
     catch (Exception ex)
     {
@@ -104,7 +105,8 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddSingleton<OpenRouterService>();
 builder.Services.AddScoped<AiSearchService>();
-builder.Services.AddSingleton<ProductGenerator>();
+builder.Services.AddSingleton<AmazonProductCatalog>();
+builder.Services.AddScoped<ProductCatalogIndex>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -120,55 +122,14 @@ app.MapControllers();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    try
-    {
-        db.Database.Migrate();
-        app.Logger.LogInformation("Database migrations applied");
+    if (db.Database.GetMigrations().Any())
+        await db.Database.MigrateAsync();
+    else
+        await db.Database.EnsureCreatedAsync();
 
-        // Auto-generate and load products if database is empty
-        if (!db.Products.Any())
-        {
-            var generator = scope.ServiceProvider.GetRequiredService<ProductGenerator>();
-            var products = generator.Generate(10000);
-            app.Logger.LogInformation("Auto-generating {Count} products...", products.Count);
-
-            // Batch insert in chunks of 500
-            foreach (var chunk in products.Chunk(500))
-            {
-                db.Products.AddRange(chunk);
-                db.SaveChanges();
-            }
-            app.Logger.LogInformation("Products loaded into database");
-        }
-
-        // Auto-reindex Qdrant if the vector store is empty
-        var vectorStore = scope.ServiceProvider.GetRequiredService<IVectorStore>();
-        var embeddings = scope.ServiceProvider.GetRequiredService<IEmbeddingProvider>();
-        var pointsCount = await vectorStore.GetPointsCountAsync();
-        if (pointsCount == 0)
-        {
-            app.Logger.LogInformation("Qdrant is empty, auto-indexing products...");
-            var productCount = await db.Products.CountAsync();
-            var allProducts = await db.Products.OrderBy(p => p.Id).ToListAsync();
-
-            await vectorStore.ClearAsync();
-            const int batchSize = 500;
-            for (int i = 0; i < allProducts.Count; i += batchSize)
-            {
-                var batch = allProducts.Skip(i).Take(batchSize).ToList();
-                var texts = batch.Select(p => $"{p.Title} {p.Category} {p.SubCategory1} {p.SubCategory2} {p.Description} {p.Highlights}");
-                var vectors = await embeddings.GetEmbeddingsAsync(texts);
-                var indexed = batch.Zip(vectors, (p, v) => (p, v)).ToList();
-                await vectorStore.IndexProductsAsync(indexed);
-                app.Logger.LogInformation("Indexed batch {BatchEnd}/{Total}", i + batch.Count, allProducts.Count);
-            }
-            app.Logger.LogInformation("Qdrant indexing complete");
-        }
-    }
-    catch (Exception ex)
-    {
-        app.Logger.LogWarning("Migration/startup failed: {Message}", ex.Message);
-    }
+    var catalog = scope.ServiceProvider.GetRequiredService<AmazonProductCatalog>();
+    await catalog.ImportAsync(db);
+    await scope.ServiceProvider.GetRequiredService<ProductCatalogIndex>().IndexAsync();
 }
 
 app.Run();

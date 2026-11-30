@@ -47,7 +47,10 @@ public class ProductService
                 EF.Functions.ILike(p.Description, $"%{lower}%") ||
                 EF.Functions.ILike(p.Category, $"%{lower}%") ||
                 EF.Functions.ILike(p.SubCategory1, $"%{lower}%") ||
-                EF.Functions.ILike(p.SubCategory2, $"%{lower}%"));
+                EF.Functions.ILike(p.SubCategory2, $"%{lower}%") ||
+                EF.Functions.ILike(p.SubCategory3, $"%{lower}%") ||
+                EF.Functions.ILike(p.Highlights, $"%{lower}%") ||
+                EF.Functions.ILike(p.Breadcrumbs, $"%{lower}%"));
         }
 
         if (!string.IsNullOrWhiteSpace(category))

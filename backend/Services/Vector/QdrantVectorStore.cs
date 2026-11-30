@@ -12,10 +12,10 @@ public class QdrantVectorStore : IVectorStore
     private readonly int _vectorSize;
     private readonly ILogger<QdrantVectorStore> _logger;
 
-    public QdrantVectorStore(QdrantClient client, IConfiguration config, ILogger<QdrantVectorStore> logger)
+    public QdrantVectorStore(QdrantClient client, IConfiguration config, ILogger<QdrantVectorStore> logger, string catalogVersion)
     {
         _client = client;
-        _collection = config["Qdrant:CollectionName"] ?? "products";
+        _collection = $"{config["Qdrant:CollectionName"] ?? "products"}_amazon_{catalogVersion}";
         _vectorSize = int.Parse(config["Qdrant:VectorSize"] ?? "384");
         _logger = logger;
     }
@@ -83,7 +83,8 @@ public class QdrantVectorStore : IVectorStore
     {
         var qdrantFilter = BuildFilter(filter);
 
-        var searchResult = await _client.SearchAsync(_collection, queryVector, filter: qdrantFilter, limit: (ulong)limit);
+        var searchResult = await _client.SearchAsync(
+            _collection, queryVector, filter: qdrantFilter, limit: (ulong)limit, payloadSelector: true);
 
         var products = searchResult.Select(r => ReconstructProduct(r)).ToList();
 
@@ -96,7 +97,8 @@ public class QdrantVectorStore : IVectorStore
     {
         var qdrantFilter = BuildFilter(filter);
 
-        var searchResult = await _client.SearchAsync(_collection, queryVector, filter: qdrantFilter, limit: (ulong)limit);
+        var searchResult = await _client.SearchAsync(
+            _collection, queryVector, filter: qdrantFilter, limit: (ulong)limit, payloadSelector: true);
 
         return searchResult
             .Select(r => (ReconstructProduct(r), (float)r.Score))
@@ -298,7 +300,7 @@ public class QdrantVectorStore : IVectorStore
         return payload.TryGetValue(key, out var value) && value.BoolValue;
     }
 
-    private static string ExtractSpec(string formattedSpecs, string label)
+    private static string ExtractSpec(string? formattedSpecs, string label)
     {
         if (string.IsNullOrEmpty(formattedSpecs)) return "";
         foreach (var part in formattedSpecs.Split('|'))

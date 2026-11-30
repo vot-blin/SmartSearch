@@ -11,21 +11,18 @@ public class VectorController : ControllerBase
 {
     private readonly IVectorStore _vectorStore;
     private readonly IEmbeddingProvider _embeddings;
-    private readonly ProductGenerator _generator;
-    private readonly ProductService _products;
+    private readonly ProductCatalogIndex _catalogIndex;
     private readonly ILogger<VectorController> _logger;
 
     public VectorController(
         IVectorStore vectorStore,
         IEmbeddingProvider embeddings,
-        ProductGenerator generator,
-        ProductService products,
+        ProductCatalogIndex catalogIndex,
         ILogger<VectorController> logger)
     {
         _vectorStore = vectorStore;
         _embeddings = embeddings;
-        _generator = generator;
-        _products = products;
+        _catalogIndex = catalogIndex;
         _logger = logger;
     }
 
@@ -34,38 +31,8 @@ public class VectorController : ControllerBase
     {
         try
         {
-            var count = await _products.GetCountAsync();
-            if (count == 0)
-            {
-                var generated = _generator.Generate(10000);
-                await _products.UpsertAsync(generated);
-                count = generated.Count;
-            }
-
-            var allProducts = await _products.GetAllAsync(page: 1, pageSize: count);
-            if (allProducts.Count == 0)
-                return BadRequest(new { message = "No products available to index" });
-
-            await _vectorStore.ClearAsync();
-
-            const int batchSize = 500;
-            var totalIndexed = 0;
-
-            for (int i = 0; i < allProducts.Count; i += batchSize)
-            {
-                var batch = allProducts.Skip(i).Take(batchSize).ToList();
-                var texts = batch.Select(p => $"{p.Title} {p.Category} {p.SubCategory1} {p.SubCategory2} {p.Description} {p.Highlights}");
-                var vectors = await _embeddings.GetEmbeddingsAsync(texts);
-
-                var indexed = batch.Zip(vectors, (p, v) => (p, v)).ToList();
-                await _vectorStore.IndexProductsAsync(indexed);
-                totalIndexed += indexed.Count;
-
-                _logger.LogInformation("Indexed batch {BatchEnd}/{Total}", i + batch.Count, allProducts.Count);
-            }
-
-            _logger.LogInformation("Reindexed {Count} products", totalIndexed);
-            return Ok(new { message = $"Reindexed {totalIndexed} products", count = totalIndexed });
+            var count = await _catalogIndex.IndexAsync(force: true);
+            return Ok(new { message = $"Reindexed {count} products", count });
         }
         catch (Exception ex)
         {

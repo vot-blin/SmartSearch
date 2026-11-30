@@ -103,6 +103,7 @@ builder.Services.AddHttpClient("DeepSeek", (sp, client) =>
 // ── Services ──────────────────────────────────────────────────────────────────
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddSingleton<ProductPresentation>();
 builder.Services.AddSingleton<OpenRouterService>();
 builder.Services.AddScoped<AiSearchService>();
 builder.Services.AddSingleton<AmazonProductCatalog>();
@@ -112,6 +113,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
 var app = builder.Build();
+app.Services.GetRequiredService<ProductPresentation>();
 
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseCors("VueFrontend");

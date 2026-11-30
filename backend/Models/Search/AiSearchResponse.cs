@@ -17,6 +17,12 @@ public class AiAnalysis
     public string Material { get; set; } = string.Empty;
     public string Season { get; set; } = string.Empty;
     public List<string> Features { get; set; } = new();
+    public string ProductTypeRu { get; set; } = string.Empty;
+    public string ColorRu { get; set; } = string.Empty;
+    public string MaterialRu { get; set; } = string.Empty;
+    public string SeasonRu { get; set; } = string.Empty;
+    public List<string> FeaturesRu { get; set; } = new();
+    public string NamedReference { get; set; } = string.Empty;
     public string NormalizedQueryRu { get; set; } = string.Empty;
     public string NormalizedQueryEn { get; set; } = string.Empty;
     public string NormalizedQuery { get; set; } = string.Empty;

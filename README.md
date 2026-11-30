@@ -57,6 +57,12 @@ dotnet run --no-launch-profile --urls http://localhost:5233
 
 Строки подключения и настройки JWT сохраняют прежние значения для разработки. Для своего окружения переопределите их переменными конфигурации, например `ConnectionStrings__DefaultConnection` и `Jwt__Secret`.
 
+## Фильтры каталога
+
+`GET /api/products/subcategories` возвращает дерево подкатегорий с русскими названиями (`name`), исходными значениями (`value`) и количеством товаров (`count`). Чтобы получить одну ветку, передайте название категории в `category`.
+
+`GET /api/products/search` принимает `category`, `subCategory`, `subCategory1`–`subCategory3`, `minPrice`, `maxPrice`, `minRating` (от 0 до 5) и `minRatingsCount`. `subCategory` ищет по части названия на любом уровне. Для точного выбора из дерева передайте `value` на соответствующем уровне. Точный фильтр также принимает русское название. Границы цены указываются в USD.
+
 ## Проверка
 
 ```powershell

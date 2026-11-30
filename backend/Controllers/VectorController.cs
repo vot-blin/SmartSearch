@@ -12,17 +12,20 @@ public class VectorController : ControllerBase
     private readonly IVectorStore _vectorStore;
     private readonly IEmbeddingProvider _embeddings;
     private readonly ProductCatalogIndex _catalogIndex;
+    private readonly ProductPresentation _presentation;
     private readonly ILogger<VectorController> _logger;
 
     public VectorController(
         IVectorStore vectorStore,
         IEmbeddingProvider embeddings,
         ProductCatalogIndex catalogIndex,
+        ProductPresentation presentation,
         ILogger<VectorController> logger)
     {
         _vectorStore = vectorStore;
         _embeddings = embeddings;
         _catalogIndex = catalogIndex;
+        _presentation = presentation;
         _logger = logger;
     }
 
@@ -49,7 +52,7 @@ public class VectorController : ControllerBase
 
         var vector = await _embeddings.GetEmbeddingAsync(q);
         var results = await _vectorStore.SearchAsync(vector, limit);
-        return Ok(new { products = results });
+        return Ok(new { products = results.Select(_presentation.Apply) });
     }
 
     [HttpGet("health")]

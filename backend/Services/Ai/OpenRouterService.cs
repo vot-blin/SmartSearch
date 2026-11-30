@@ -29,18 +29,26 @@ public class OpenRouterService
     3. Extract ALL parameters present in the query. NEVER invent values that are not there. If a parameter is absent, output null (for features — an empty array).
     4. If the query contains several products, put the MAIN product (head noun / most specific) in productType; mention the rest in features and in the normalized queries.
     5. Map values to the canonical vocabulary of the store (product types, colors, materials as listed below). Keep sizes as written (S, M, L, 42-56 etc.).
-    6. If the query is vague or creative, still produce your best guess — never refuse.
+    6. If the item type is ambiguous, leave productType null and describe the intent in the normalized queries.
     7. Output ONLY a raw JSON object. No markdown code fences, no explanations, no comments, no trailing text.
+    8. Give natural Russian display translations for the extracted product type, color, material, season, and each feature. Include these display fields even when an example omits them. Do not translate brand names.
+    9. Extract namedReference only for an explicitly requested person, brand, model or product line. Use its conventional English spelling so it can match an English product listing. For example, «очки Джона Леннона» has productType=glasses and namedReference=John Lennon. «чёрные круглые очки» has no namedReference. Include the reference in normalizedQueryEn.
 
     JSON SCHEMA (values may be string or null; ""features"" is an array of strings):
     {
-      ""productType"": string|null,   // canonical English: t-shirt, jeans, jacket, dress, sneakers, sweater, coat, skirt, shirt, pants, shorts, hoodie, sweatshirt, boots, shoes, hat, bag, scarf, gloves, vest, tank-top, polo, blouse, jumpsuit, swimsuit, pajamas, robe, socks, underwear, bra, tights, mittens, flip-flops, loafers, sandals, heels, backpack, wallet, belt, tie, windbreaker, bomber, parka, puffer, raincoat, trench-coat, overalls
+      ""productType"": string|null,   // canonical English: t-shirt, jeans, jacket, dress, sneakers, sweater, coat, skirt, shirt, pants, shorts, hoodie, sweatshirt, boots, shoes, hat, bag, scarf, gloves, vest, tank-top, polo, blouse, jumpsuit, swimsuit, pajamas, robe, socks, underwear, bra, tights, mittens, flip-flops, loafers, sandals, heels, backpack, wallet, belt, tie, windbreaker, bomber, parka, puffer, raincoat, trench-coat, overalls, glasses, sunglasses, glasses case, cap, watch, ring, earrings
       ""color"": string|null,           // red, blue, black, white, green, yellow, pink, gray, brown, beige, navy, orange, purple, turquoise, coral, burgundy, teal, emerald, khaki, mustard, cream, lilac, sand, wine, brick, maroon, olive, charcoal
       ""size"": string|null,            // XS, S, M, L, XL, XXL, 42-56
       ""gender"": ""male""|""female""|""unisex""|""kids""|null,
       ""material"": string|null,        // cotton, leather, polyester, wool, denim, cashmere, linen, silk, nylon, fleece, fur, suede, velvet, lace, knit, canvas, rubber
       ""season"": string|null,          // winter, summer, spring, autumn, all-season
       ""features"": [string],           // warm, waterproof, hooded, printed, striped, checked, oversized, long, short, slim-fit, relaxed-fit, fuzzy, fluffy, furry, soft, lightweight, heavy, formal, sporty, casual, dressy, fitted, loose
+      ""productTypeRu"": string|null,
+      ""colorRu"": string|null,
+      ""materialRu"": string|null,
+      ""seasonRu"": string|null,
+      ""featuresRu"": [string],
+      ""namedReference"": string|null,
       ""normalizedQueryRu"": string,    // corrected, slang decoded, natural Russian
       ""normalizedQueryEn"": string     // descriptive English keywords separated by spaces, for DB search
     }
@@ -144,7 +152,7 @@ public class OpenRouterService
                     new { role = "user", content = userQuery }
                 },
                 temperature = 0.1,
-                max_tokens = 200,
+                max_tokens = 512,
                 response_format = new { type = "json_object" }
             };
 
@@ -192,29 +200,27 @@ public class OpenRouterService
 
             _logger.LogInformation("Parsing JSON: {Raw}", raw);
 
-            var doc = JsonDocument.Parse(raw);
+            using var doc = JsonDocument.Parse(raw);
             var root = doc.RootElement;
-
-            var features = new List<string>();
-            if (root.TryGetProperty("features", out var featEl) && featEl.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var f in featEl.EnumerateArray())
-                    if (f.ValueKind == JsonValueKind.String)
-                        features.Add(f.GetString() ?? "");
-            }
 
             return new AiAnalysis
             {
-                ProductType = root.TryGetProperty("productType", out var pt) ? pt.GetString() ?? "" : "",
-                Color = root.TryGetProperty("color", out var c) ? c.GetString() ?? "" : "",
-                Size = root.TryGetProperty("size", out var s) ? s.GetString() ?? "" : "",
-                Gender = root.TryGetProperty("gender", out var g) ? g.GetString() ?? "" : "",
-                Material = root.TryGetProperty("material", out var m) ? m.GetString() ?? "" : "",
-                Season = root.TryGetProperty("season", out var sea) ? sea.GetString() ?? "" : "",
-                Features = features,
-                NormalizedQueryRu = root.TryGetProperty("normalizedQueryRu", out var nqRu) ? nqRu.GetString() ?? "" : "",
-                NormalizedQueryEn = root.TryGetProperty("normalizedQueryEn", out var nqEn) ? nqEn.GetString() ?? "" : "",
-                NormalizedQuery = root.TryGetProperty("normalizedQuery", out var nq) ? nq.GetString() ?? "" : ""
+                ProductType = ReadString(root, "productType"),
+                Color = ReadString(root, "color"),
+                Size = ReadString(root, "size"),
+                Gender = ReadString(root, "gender"),
+                Material = ReadString(root, "material"),
+                Season = ReadString(root, "season"),
+                Features = ReadArray(root, "features"),
+                ProductTypeRu = ReadString(root, "productTypeRu"),
+                ColorRu = ReadString(root, "colorRu"),
+                MaterialRu = ReadString(root, "materialRu"),
+                SeasonRu = ReadString(root, "seasonRu"),
+                FeaturesRu = ReadArray(root, "featuresRu"),
+                NamedReference = ReadString(root, "namedReference"),
+                NormalizedQueryRu = ReadString(root, "normalizedQueryRu"),
+                NormalizedQueryEn = ReadString(root, "normalizedQueryEn"),
+                NormalizedQuery = ReadString(root, "normalizedQuery")
             };
         }
         catch (Exception ex)
@@ -223,6 +229,17 @@ public class OpenRouterService
             return new AiAnalysis();
         }
     }
+
+    private static string ReadString(JsonElement root, string property) =>
+        root.TryGetProperty(property, out var value) && value.ValueKind is JsonValueKind.String or JsonValueKind.Number
+            ? value.ToString().Trim()
+            : "";
+
+    private static List<string> ReadArray(JsonElement root, string property) =>
+        root.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Array
+            ? value.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String)
+                .Select(item => item.GetString()?.Trim() ?? "").Where(item => item.Length > 0).ToList()
+            : [];
 
     private (AiAnalysis, string) FallbackAnalysis(string query)
     {

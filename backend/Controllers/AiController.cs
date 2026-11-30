@@ -2,18 +2,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartSearch.Models.Search;
 using SmartSearch.Services.Ai;
+using SmartSearch.Services.Product;
 
 namespace SmartSearch.Controllers;
 
 [ApiController]
 [Route("api/ai")]
 [Authorize]
-public class AiController : ControllerBase
+public class AiController(AiSearchService aiSearch, ProductPresentation presentation) : ControllerBase
 {
-    private readonly AiSearchService _aiSearch;
-
-    public AiController(AiSearchService aiSearch) => _aiSearch = aiSearch;
-
     [HttpPost("search")]
     public async Task<IActionResult> Search([FromBody] AiSearchRequest req)
     {
@@ -21,10 +18,8 @@ public class AiController : ControllerBase
             return BadRequest(new { message = "Запрос не может быть пустым" });
 
         var limit = req.Limit > 0 ? Math.Min(req.Limit, 500) : 500;
-        var result = await _aiSearch.SearchAsync(req.Query, limit);
+        var result = await aiSearch.SearchAsync(req.Query, limit);
+        result.Products = result.Products.Select(presentation.Apply).ToList();
         return Ok(result);
-
-        //var result = await _aiSearch.SearchAsync(req.Query);
-        //return Ok(result); old code
     }
 }

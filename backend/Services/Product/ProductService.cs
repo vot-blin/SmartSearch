@@ -1,14 +1,22 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SmartSearch.Data;
 using SmartSearch.Models;
+using SmartSearch.Models.Search;
 
 namespace SmartSearch.Services.Product;
 
 public class ProductService
 {
+    private static readonly StringComparer RussianNameOrder = StringComparer.Create(CultureInfo.GetCultureInfo("ru-RU"), false);
     private readonly AppDbContext _db;
+    private readonly ProductPresentation _presentation;
 
-    public ProductService(AppDbContext db) => _db = db;
+    public ProductService(AppDbContext db, ProductPresentation presentation)
+    {
+        _db = db;
+        _presentation = presentation;
+    }
 
     public async Task<List<Models.Product>> GetAllAsync(int page = 1, int pageSize = 100)
     {
@@ -29,15 +37,20 @@ public class ProductService
         return await _db.Products.FirstOrDefaultAsync(p => p.UniqId == uniqId);
     }
 
-    public async Task<List<Models.Product>> SearchAsync(
-        string? query,
-        string? category = null,
-        string? subCategory = null,
-        decimal? minPrice = null,
-        decimal? maxPrice = null,
-        int limit = 200)
+    public Task<List<Models.Product>> FindByTitlePhraseAsync(string phrase, int limit)
     {
-        var q = _db.Products.AsQueryable();
+        var escaped = phrase.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+        return _db.Products.AsNoTracking()
+            .Where(product => EF.Functions.ILike(product.Title, $"%{escaped}%", @"\"))
+            .OrderBy(product => product.Id)
+            .Take(limit)
+            .ToListAsync();
+    }
+
+    public async Task<List<Models.Product>> SearchAsync(
+        string? query, CatalogSearchFilters filters, int limit = 200)
+    {
+        var q = FilterCatalog(filters);
 
         if (!string.IsNullOrWhiteSpace(query))
         {
@@ -53,25 +66,53 @@ public class ProductService
                 EF.Functions.ILike(p.Breadcrumbs, $"%{lower}%"));
         }
 
-        if (!string.IsNullOrWhiteSpace(category))
-            q = q.Where(p => EF.Functions.ILike(p.Category, $"%{category}%"));
+        return await q.OrderBy(p => p.Id).Take(limit).ToListAsync();
+    }
 
-        if (!string.IsNullOrWhiteSpace(subCategory))
+    private IQueryable<Models.Product> FilterCatalog(CatalogSearchFilters filters)
+    {
+        var q = _db.Products.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(filters.Category))
+            q = q.Where(p => EF.Functions.ILike(p.Category, $"%{filters.Category}%"));
+
+        if (!string.IsNullOrWhiteSpace(filters.SubCategory))
+        {
+            var subCategory = filters.SubCategory;
+            var mapped = _presentation.FindSubCategories(subCategory);
             q = q.Where(p =>
                 EF.Functions.ILike(p.SubCategory1, $"%{subCategory}%") ||
                 EF.Functions.ILike(p.SubCategory2, $"%{subCategory}%") ||
-                EF.Functions.ILike(p.SubCategory3, $"%{subCategory}%"));
+                EF.Functions.ILike(p.SubCategory3, $"%{subCategory}%") ||
+                mapped.Contains(p.SubCategory1) ||
+                mapped.Contains(p.SubCategory2) ||
+                mapped.Contains(p.SubCategory3));
+        }
 
-        if (minPrice.HasValue)
-            q = q.Where(p => p.Price >= minPrice.Value);
+        if (!string.IsNullOrWhiteSpace(filters.SubCategory1))
+        {
+            var names = _presentation.MatchSubCategory(filters.SubCategory1.Trim());
+            q = q.Where(p => names.Contains(p.SubCategory1));
+        }
+        if (!string.IsNullOrWhiteSpace(filters.SubCategory2))
+        {
+            var names = _presentation.MatchSubCategory(filters.SubCategory2.Trim());
+            q = q.Where(p => names.Contains(p.SubCategory2));
+        }
+        if (!string.IsNullOrWhiteSpace(filters.SubCategory3))
+        {
+            var names = _presentation.MatchSubCategory(filters.SubCategory3.Trim());
+            q = q.Where(p => names.Contains(p.SubCategory3));
+        }
+        if (filters.MinPrice is decimal minPrice)
+            q = q.Where(p => p.Price >= minPrice);
+        if (filters.MaxPrice is decimal maxPrice)
+            q = q.Where(p => p.Price <= maxPrice);
+        if (filters.MinRating is double minRating)
+            q = q.Where(p => p.AvgRatings >= minRating);
+        if (filters.MinRatingsCount is int minRatingsCount)
+            q = q.Where(p => p.RatingsCount >= minRatingsCount);
 
-        if (maxPrice.HasValue)
-            q = q.Where(p => p.Price <= maxPrice.Value);
-
-        return await q
-            .OrderBy(p => p.Id)
-            .Take(limit)
-            .ToListAsync();
+        return q;
     }
 
     public async Task<List<string>> GetCategoriesAsync()
@@ -84,34 +125,32 @@ public class ProductService
             .ToListAsync();
     }
 
-    public async Task<Dictionary<string, List<string>>> GetCategoriesWithSubCategoriesAsync()
+    public async Task<IReadOnlyList<CatalogCategory>> GetSubCategoriesAsync(string? category)
     {
-        var products = await _db.Products
-            .Where(p => p.Category != null && p.Category != string.Empty)
-            .Select(p => new { p.Category, p.SubCategory1, p.SubCategory2 })
-            .Distinct()
+        var query = _db.Products.Where(p => p.Category != null && p.Category != string.Empty);
+        if (!string.IsNullOrWhiteSpace(category))
+            query = query.Where(p => p.Category == category.Trim());
+
+        var products = await query.Select(p => new { p.Category, p.SubCategory1, p.SubCategory2, p.SubCategory3 })
             .ToListAsync();
+        return products.GroupBy(p => p.Category)
+            .Select(group => new CatalogCategory(group.Key, group.Count(),
+                BuildSubCategories(group.Select(p => new[] { p.SubCategory1, p.SubCategory2, p.SubCategory3 }), 0)))
+            .OrderBy(category => category.Name, RussianNameOrder)
+            .ToList();
+    }
 
-        var result = new Dictionary<string, List<string>>();
+    private IReadOnlyList<CatalogSubCategory> BuildSubCategories(IEnumerable<string[]> paths, int level)
+    {
+        if (level == 3)
+            return [];
 
-        foreach (var product in products)
-        {
-            if (!result.ContainsKey(product.Category))
-                result[product.Category] = new List<string>();
-
-            if (!string.IsNullOrWhiteSpace(product.SubCategory1) &&
-                !result[product.Category].Contains(product.SubCategory1))
-                result[product.Category].Add(product.SubCategory1);
-
-            if (!string.IsNullOrWhiteSpace(product.SubCategory2) &&
-                !result[product.Category].Contains(product.SubCategory2))
-                result[product.Category].Add(product.SubCategory2);
-        }
-
-        foreach (var key in result.Keys.ToList())
-            result[key] = result[key].OrderBy(x => x).ToList();
-
-        return result;
+        return paths.Where(path => !string.IsNullOrWhiteSpace(path[level]))
+            .GroupBy(path => path[level])
+            .Select(group => new CatalogSubCategory(group.Key, _presentation.TranslateSubCategory(group.Key) ?? group.Key,
+                group.Count(), BuildSubCategories(group, level + 1)))
+            .OrderBy(subCategory => subCategory.Name, RussianNameOrder)
+            .ToList();
     }
 
     public async Task UpsertAsync(IEnumerable<Models.Product> products)

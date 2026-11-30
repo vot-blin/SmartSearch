@@ -1,3 +1,7 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace SmartSearch.Models;
 
 public class Product
@@ -33,4 +37,20 @@ public class Product
     public int RatingsCount { get; set; }                       
     public string UniqId { get; set; } = string.Empty;          
     public DateTime ScrapedAt { get; set; }
+
+    [NotMapped, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SubCategory1Ru { get; set; }
+    [NotMapped, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SubCategory2Ru { get; set; }
+    [NotMapped, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SubCategory3Ru { get; set; }
+    [NotMapped, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProductDetails? Details { get; set; }
+
+    internal Product CopyForResponse() => (Product)MemberwiseClone();
 }
+
+public sealed record ProductDetails(
+    IReadOnlyList<string> Images,
+    IReadOnlyList<string> Features,
+    IReadOnlyDictionary<string, JsonElement> Attributes);
